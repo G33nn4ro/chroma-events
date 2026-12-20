@@ -64,3 +64,7 @@ The script never writes a file with fewer than 5,000 games or 50 trending ones, 
 A special's games come into the catalog with the next run, which the push of `game.json` starts: check the Action finished before the special begins.
 
 GitHub turns off scheduled Actions in a public repository after 60 days without activity. If the daily run ever stops, Actions → Game catalog → Enable workflow turns it back on.
+
+## Privacy policy
+
+`privacy.html` is the privacy policy of every Chroma game, linked from their App Store pages: https://g33nn4ro.github.io/chroma-events/privacy.html
