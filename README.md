@@ -47,3 +47,20 @@ Adding or changing a special is a commit here; the apps don't need an update. Ev
 - `testOnly`: optional; `true` shows the special only in builds run from Xcode, to try it before players see it.
 
 Check that a file is still valid JSON before pushing it, for example with `python3 -m json.tool cine.json`: an app that can't read its file shows no special.
+
+## GameChroma's catalog
+
+`game-catalog.json` holds every game GameChroma can show, so the app calls neither IGDB nor Twitch and carries no secret. The Action in `.github/workflows/game-catalog.yml` rebuilds it with `tools/game_catalog.py` every day at 04:23 UTC, whenever `game.json` or the script changes, and on demand (Actions → Game catalog → Run workflow). It commits the file only when it changed, then asks GitHub Pages to publish it.
+
+It needs two repository secrets (Settings → Secrets and variables → Actions): `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET`, from the Twitch application's page at [dev.twitch.tv/console/apps](https://dev.twitch.tv/console/apps).
+
+The file (version 1) has:
+
+- `trending`: IGDB IDs of Twitch's most watched games, in Twitch's order.
+- `games`: one game per line, the most rated first: `id` (IGDB), `name`, `cover` (IGDB image ID), `released` (Unix time), `ratings` (IGDB's total rating count), `rating` (0–100), `platforms` and `genres` (IGDB IDs). `extra: true` marks a game in only for trending or a special, such as an edition or a game with fewer than 5 ratings.
+
+The script never writes a file with fewer than 5,000 games or 50 trending ones, so a bad day at IGDB leaves yesterday's catalog in place. To run it by hand: `python3 -I tools/game_catalog.py game-catalog.json --specials game.json --credentials <TwitchCredentials.plist>`.
+
+A special's games come into the catalog with the next run, which the push of `game.json` starts: check the Action finished before the special begins.
+
+GitHub turns off scheduled Actions in a public repository after 60 days without activity. If the daily run ever stops, Actions → Game catalog → Enable workflow turns it back on.
