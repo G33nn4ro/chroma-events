@@ -1,0 +1,46 @@
+# Rebuilds game-catalog.json, GameChroma's games, from IGDB and Twitch: every day, when
+# game.json or the script changes, and on demand from the Actions tab (Run workflow).
+# It needs the repository secrets TWITCH_CLIENT_ID and TWITCH_CLIENT_SECRET.
+name: Game catalog
+
+on:
+  schedule:
+    - cron: "23 4 * * *" # 04:23 UTC
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [game.json, tools/game_catalog.py]
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: game-catalog
+
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build game-catalog.json
+        env:
+          TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
+          TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+        run: python3 -I tools/game_catalog.py game-catalog.json --specials game.json
+
+      - name: Publish it
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add game-catalog.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Update the game catalog"
+          git pull --rebase
+          git push
+          # A push from a workflow doesn't always start a Pages build, so ask for one.
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" > /dev/null
